@@ -1,0 +1,28 @@
+# Configuración de Streamlit (RF-07, §7.9).
+#
+# Nota de idioma (RNF-06, RNF-11): Streamlit 1.67 no expone una clave `lang` en
+# config.toml. El idioma de la interfaz es español (`es`) y se declara en app.py
+# mediante `lang="es"` en las regiones propias (HTML inyectado). Aquí se documenta
+# la limitación en lugar de escribir una clave no soportada.
+
+[server]
+headless = true
+address = "0.0.0.0"
+port = 8501
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
+
+[theme]
+# Coherente con css/style.css (modo claro). El modo oscuro lo gestiona la hoja
+# de estilos con @media (prefers-color-scheme: dark); los widgets de Streamlit
+# siguen el tema del usuario (limitación documentada en §7.9).
+base = "light"
+primaryColor = "#4f46e5"              # --rag-accent (claro)
+backgroundColor = "#ffffff"           # --rag-bg (claro)
+secondaryBackgroundColor = "#f5f6f8"  # --rag-surface (claro)
+textColor = "#111827"                 # --rag-text (claro)
+font = "sans serif"

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "op-01",
+    "source": "informe_operaciones.md",
+    "text": "El almacén central de Valencia registró 1842 palets en el tercer trimestre de 2025.",
+    "kind": "number"
+  },
+  {
+    "id": "op-02",
+    "source": "informe_operaciones.md",
+    "text": "La rotación media de inventario fue de 6,4 veces al año, frente a 5,1 del ejercicio anterior.",
+    "kind": "number"
+  },
+  {
+    "id": "op-03",
+    "source": "informe_operaciones.md",
+    "text": "El coste logístico por pedido se redujo un 12,5 % hasta 3,80 euros.",
+    "kind": "number"
+  },
+  {
+    "id": "op-04",
+    "source": "informe_operaciones.md",
+    "text": "La incidencia más grave fue el desvío de 37 entregas por la borrasca del 14 de octubre.",
+    "kind": "number"
+  },
+  {
+    "id": "op-05",
+    "source": "informe_operaciones.md",
+    "text": "El proveedor TransIbérica asumió el 28 % de las entregas de última milla.",
+    "kind": "number"
+  },
+  {
+    "id": "op-06",
+    "source": "informe_operaciones.md",
+    "text": "Se implantó el sistema de cita previa en el muelle 3 de la sede de Zaragoza.",
+    "kind": "literal"
+  },
+  {
+    "id": "op-07",
+    "source": "informe_operaciones.md",
+    "text": "El tiempo medio de descarga bajó de 48 a 31 minutos por camión.",
+    "kind": "number"
+  },
+  {
+    "id": "op-08",
+    "source": "informe_operaciones.md",
+    "text": "Quedan pendientes 2 auditorías internas previstas para enero de 2026.",
+    "kind": "number"
+  },
+  {
+    "id": "op-09",
+    "source": "informe_operaciones.md",
+    "text": "La dirección aprobó un presupuesto de 240000 euros para automatizar el picking.",
+    "kind": "number"
+  },
+  {
+    "id": "op-10",
+    "source": "informe_operaciones.md",
+    "text": "El responsable de operaciones es Marta Ruiz Delgado.",
+    "kind": "literal"
+  },
+  {
+    "id": "ac-01",
+    "source": "acta_reunion.md",
+    "text": "La reunión del comité de calidad se celebró el 3 de noviembre de 2025 a las 10:30.",
+    "kind": "number"
+  },
+  {
+    "id": "ac-02",
+    "source": "acta_reunion.md",
+    "text": "Asistieron 9 personas, entre ellas 2 representantes del servicio de atención al cliente.",
+    "kind": "number"
+  },
+  {
+    "id": "ac-03",
+    "source": "acta_reunion.md",
+    "text": "Se aprobó por unanimidad el nuevo protocolo de revisión de incidencias.",
+    "kind": "literal"
+  },
+  {
+    "id": "ac-04",
+    "source": "acta_reunion.md",
+    "text": "El plazo máximo de respuesta a reclamaciones queda fijado en 15 días hábiles.",
+    "kind": "number"
+  },
+  {
+    "id": "ac-05",
+    "source": "acta_reunion.md",
+    "text": "La responsable de calidad, Elena Vidal, presentó 23 incidencias del trimestre.",
+    "kind": "number"
+  },
+  {
+    "id": "ac-06",
+    "source": "acta_reunion.md",
+    "text": "Se acordó repetir la formación de manipulación de alimentos en marzo de 2026.",
+    "kind": "number"
+  },
+  {
+    "id": "ac-07",
+    "source": "acta_reunion.md",
+    "text": "El presupuesto asignado a formación asciende a 18500 euros.",
+    "kind": "number"
+  },
+  {
+    "id": "ac-08",
+    "source": "acta_reunion.md",
+    "text": "Quedó pendiente la renovación del contrato con el laboratorio Aqualab.",
+    "kind": "literal"
+  },
+  {
+    "id": "ac-09",
+    "source": "acta_reunion.md",
+    "text": "La próxima sesión se convoca para el 12 de diciembre de 2025.",
+    "kind": "number"
+  },
+  {
+    "id": "ac-10",
+    "source": "acta_reunion.md",
+    "text": "Se descartó la propuesta de externalizar el archivo documental.",
+    "kind": "literal"
+  },
+  {
+    "id": "ft-01",
+    "source": "ficha_tecnica.md",
+    "text": "El modelo HX-240 opera con una tensión nominal de 230 voltios y 50 hercios.",
+    "kind": "number"
+  },
+  {
+    "id": "ft-02",
+    "source": "ficha_tecnica.md",
+    "text": "El caudal máximo declarado es de 18,5 litros por minuto a 3 bares.",
+    "kind": "number"
+  },
+  {
+    "id": "ft-03",
+    "source": "ficha_tecnica.md",
+    "text": "La temperatura máxima del fluido admitida es de 60 grados Celsius.",
+    "kind": "number"
+  },
+  {
+    "id": "ft-04",
+    "source": "ficha_tecnica.md",
+    "text": "El cuerpo de la bomba está fabricado en acero inoxidable AISI 304.",
+    "kind": "literal"
+  },
+  {
+    "id": "ft-05",
+    "source": "ficha_tecnica.md",
+    "text": "El peso neto del equipo sin embalaje es de 7,2 kilogramos.",
+    "kind": "number"
+  },
+  {
+    "id": "ft-06",
+    "source": "ficha_tecnica.md",
+    "text": "La garantía cubre 24 meses desde la fecha de factura.",
+    "kind": "number"
+  },
+  {
+    "id": "ft-07",
+    "source": "ficha_tecnica.md",
+    "text": "El nivel de ruido medido a un metro es inferior a 58 decibelios.",
+    "kind": "number"
+  },
+  {
+    "id": "ft-08",
+    "source": "ficha_tecnica.md",
+    "text": "La instalación requiere una válvula de retención en la aspiración.",
+    "kind": "literal"
+  },
+  {
+    "id": "ft-09",
+    "source": "ficha_tecnica.md",
+    "text": "El fabricante recomienda sustituir el filtro cada 500 horas de funcionamiento.",
+    "kind": "number"
+  },
+  {
+    "id": "ft-10",
+    "source": "ficha_tecnica.md",
+    "text": "La referencia comercial del repuesto del rotor es RX-240-B.",
+    "kind": "literal"
+  }
+]

@@ -1,0 +1,53 @@
+# docker-compose.yml — stack rag-app + ollama (RF-03, RNF-01).
+# Compatible con `podman-compose` 1.6.0, `podman compose` y `docker compose`
+# (sin `depends_on.condition`). Sin `network_mode: host` y sin `privileged`.
+
+services:
+  ollama:
+    # Imagen oficial fijada por tag y digest (resuelto 2026-11-24).
+    image: ollama/ollama:0.40.18@sha256:1cabd20e1762a7a8444bf4a7110b346d923cd77ab6c97c984434140638c913ec
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_MODELS: /models
+    ports:
+      - "${OLLAMA_BIND:-127.0.0.1}:11434:11434"
+    volumes:
+      - ollama_models:/models
+    healthcheck:
+      test: ["CMD-SHELL", "OLLAMA_HOST=127.0.0.1:11434 ollama list"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  rag-app:
+    build:
+      context: .
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_BASE_URL: "http://ollama:11434"
+      SOURCES_DIR: /app/sources
+      CHROMA_DIR: /data/chroma
+      TIKTOKEN_CACHE_DIR: /opt/tiktoken
+    ports:
+      - "${RAG_BIND:-127.0.0.1}:8501:8501"
+    volumes:
+      - ./sources:/app/sources:Z
+      - chroma_data:/data/chroma
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 900s
+
+volumes:
+  ollama_models:
+  chroma_data:

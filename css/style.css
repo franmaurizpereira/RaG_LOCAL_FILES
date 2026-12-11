@@ -1,0 +1,263 @@
+/* ==========================================================================
+   RAG local — sistema visual base
+   Propietario: graphic-designer. Este archivo no contiene lógica de aplicación.
+   ========================================================================== */
+
+:root {
+  /* Color — modo claro */
+  --rag-bg: #ffffff;
+  --rag-surface: #f5f6f8;
+  --rag-surface-raised: #ffffff;
+  --rag-text: #111827;
+  --rag-text-muted: #4b5563;
+  --rag-border: #e5e7eb;
+  --rag-accent: #4f46e5;
+  --rag-accent-hover: #4338ca;
+  --rag-accent-contrast: #ffffff;
+  --rag-success: #15803d;
+  --rag-warning: #b45309;
+  --rag-danger: #b91c1c;
+  --rag-focus: #6366f1;
+
+  /* Espaciado — escala de 4 px */
+  --rag-space-1: 0.25rem;
+  --rag-space-2: 0.5rem;
+  --rag-space-3: 0.75rem;
+  --rag-space-4: 1rem;
+  --rag-space-6: 1.5rem;
+  --rag-space-8: 2rem;
+
+  /* Forma */
+  --rag-radius-sm: 8px;
+  --rag-radius: 14px;
+  --rag-radius-lg: 20px;
+  --rag-shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.1);
+  --rag-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+
+  /* Tipografía */
+  --rag-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --rag-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+
+  --rag-transition: 160ms ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rag-bg: #0f1115;
+    --rag-surface: #171a21;
+    --rag-surface-raised: #1d212b;
+    --rag-text: #f3f4f6;
+    --rag-text-muted: #a1a7b3;
+    --rag-border: #2b303b;
+    --rag-accent: #818cf8;
+    --rag-accent-hover: #a5b4fc;
+    --rag-accent-contrast: #0f1115;
+    --rag-success: #4ade80;
+    --rag-warning: #fbbf24;
+    --rag-danger: #f87171;
+    --rag-focus: #a5b4fc;
+    --rag-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --rag-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+
+html,
+body,
+[data-testid="stAppViewContainer"] {
+  background: var(--rag-bg);
+  color: var(--rag-text);
+  font-family: var(--rag-font);
+}
+
+[data-testid="stHeader"] {
+  background: transparent;
+}
+
+[data-testid="stAppViewContainer"] h1,
+[data-testid="stAppViewContainer"] h2,
+[data-testid="stAppViewContainer"] h3 {
+  color: var(--rag-text);
+  letter-spacing: -0.01em;
+}
+
+[data-testid="stAppViewContainer"] a {
+  color: var(--rag-accent);
+  text-underline-offset: 0.2em;
+}
+
+::selection {
+  background: var(--rag-accent);
+  color: var(--rag-accent-contrast);
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar
+   -------------------------------------------------------------------------- */
+
+[data-testid="stSidebar"] {
+  background: var(--rag-surface);
+  border-right: 1px solid var(--rag-border);
+}
+
+[data-testid="stSidebar"] hr {
+  border-color: var(--rag-border);
+}
+
+/* --------------------------------------------------------------------------
+   Contenedores, métricas y expansores
+   -------------------------------------------------------------------------- */
+
+[data-testid="stMetric"] {
+  background: var(--rag-surface-raised);
+  border: 1px solid var(--rag-border);
+  border-radius: var(--rag-radius);
+  padding: var(--rag-space-4);
+  box-shadow: var(--rag-shadow-sm);
+}
+
+[data-testid="stMetricLabel"] {
+  color: var(--rag-text-muted);
+}
+
+[data-testid="stExpander"] {
+  background: var(--rag-surface-raised);
+  border: 1px solid var(--rag-border);
+  border-radius: var(--rag-radius);
+  overflow: hidden;
+}
+
+[data-testid="stExpander"] summary {
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Chat
+   -------------------------------------------------------------------------- */
+
+[data-testid="stChatMessage"],
+.stChatMessage {
+  background: var(--rag-surface-raised);
+  border: 1px solid var(--rag-border);
+  border-radius: var(--rag-radius);
+  padding: var(--rag-space-4);
+  box-shadow: var(--rag-shadow-sm);
+}
+
+[data-testid="stChatInput"] {
+  background: var(--rag-surface-raised);
+  border: 1px solid var(--rag-border);
+  border-radius: var(--rag-radius);
+  box-shadow: var(--rag-shadow);
+}
+
+[data-testid="stChatInput"] textarea {
+  font-family: var(--rag-font);
+  color: var(--rag-text);
+}
+
+/* --------------------------------------------------------------------------
+   Controles
+   -------------------------------------------------------------------------- */
+
+.stButton > button,
+[data-testid="stFormSubmitButton"] > button,
+[data-testid="stDownloadButton"] > button {
+  min-height: 44px;
+  border-radius: var(--rag-radius-sm);
+  border: 1px solid var(--rag-border);
+  background: var(--rag-surface-raised);
+  color: var(--rag-text);
+  font-family: var(--rag-font);
+  font-weight: 600;
+  transition: background var(--rag-transition), border-color var(--rag-transition),
+    transform var(--rag-transition);
+}
+
+.stButton > button:hover,
+[data-testid="stFormSubmitButton"] > button:hover,
+[data-testid="stDownloadButton"] > button:hover {
+  border-color: var(--rag-accent);
+  background: var(--rag-surface);
+}
+
+.stButton > button:active,
+[data-testid="stFormSubmitButton"] > button:active {
+  transform: translateY(1px);
+}
+
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+  border-radius: var(--rag-radius-sm);
+  border-color: var(--rag-border);
+  font-family: var(--rag-font);
+}
+
+[data-testid="stFileUploader"] {
+  border-radius: var(--rag-radius);
+}
+
+/* --------------------------------------------------------------------------
+   Código y tablas
+   -------------------------------------------------------------------------- */
+
+[data-testid="stAppViewContainer"] code,
+[data-testid="stAppViewContainer"] pre {
+  font-family: var(--rag-font-mono);
+  border-radius: var(--rag-radius-sm);
+}
+
+[data-testid="stAppViewContainer"] table {
+  border: 1px solid var(--rag-border);
+  border-radius: var(--rag-radius-sm);
+  overflow: hidden;
+}
+
+[data-testid="stAppViewContainer"] th {
+  background: var(--rag-surface);
+  color: var(--rag-text-muted);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Accesibilidad
+   -------------------------------------------------------------------------- */
+
+/* Objetivos táctiles ≥ 44×44 px (WCAG 2.5.8 AA / RNF-06).
+   Selectores de controles interactivos de Streamlit; se evitan clases
+   `st-emotion-cache-*` por su inestabilidad entre versiones. */
+button,
+.stButton button,
+[role="button"],
+input,
+textarea,
+.stCheckbox,
+.stRadio,
+.stSelectbox,
+.stSlider {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--rag-focus);
+  outline-offset: 2px;
+}
+
+/* Reduce el movimiento sin eliminar la información visual. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,68 @@
+# THIRD_PARTY_NOTICES — avisos de terceros
+
+Este proyecto distribuye y ejecuta componentes de terceros. A continuación se
+listan las dependencias directas y sus licencias. Salvo indicación contraria, el
+uso es local (sin redistribución como servicio).
+
+## Dependencias Python (runtime)
+
+| Paquete | Licencia |
+|---|---|
+| `streamlit` | Apache-2.0 |
+| `llama-index-core` | MIT |
+| `llama-index-llms-ollama` | MIT |
+| `llama-index-embeddings-ollama` | MIT |
+| `llama-index-vector-stores-chroma` | MIT |
+| `chromadb` | Apache-2.0 |
+| `ollama` | MIT |
+| `pymupdf` | **AGPL-3.0** (ver nota de redistribución) |
+| `python-docx` | MIT |
+| `pytesseract` | Apache-2.0 |
+| `pillow` | MIT-CMU / HPND |
+| `python-dotenv` | BSD-3-Clause |
+| `tiktoken` | MIT |
+| `pyyaml` | MIT |
+
+## Dependencias de desarrollo (solo stage `test`)
+
+| Paquete | Licencia |
+|---|---|
+| `pytest` | MIT |
+| `pytest-cov` | MIT |
+| `pytest-timeout` | MIT |
+| `pytest-socket` | MIT |
+| `pytest-asyncio` | Apache-2.0 |
+
+## Herramientas del host
+
+| Herramienta | Licencia |
+|---|---|
+| `podman-compose` | GPL-2.0 (solo host, instalado con `pipx`) |
+
+## Imagen base y componentes del sistema
+
+| Componente | Licencia |
+|---|---|
+| `python:3.12-slim-bookworm` (imagen base) | Debian / PSF (licencias de Debian) |
+| `gosu` | Apache-2.0 |
+| Tesseract OCR (`tesseract-ocr`, `tesseract-ocr-spa`, `tesseract-ocr-eng`) | Apache-2.0 |
+
+## Modelos
+
+| Modelo | Licencia |
+|---|---|
+| `llama3.1:8b` | Meta Llama 3.1 Community License |
+| `nomic-embed-text:v1.5` | Apache-2.0 |
+
+## Nota de redistribución — PyMuPDF (AGPL-3.0)
+
+`pymupdf` se distribuye bajo la **AGPL-3.0** (GNU Affero General Public License
+v3). Este proyecto lo usa de forma local y sin exponerlo como servicio de red:
+el uso está permitido en estos términos. Si en el futuro se redistribuyera o se
+ofreciera funcionalidad de MuPDF como servicio de red, la AGPL-3.0 exige
+distribuir el código fuente correspondiente bajo la misma licencia. Consulta
+<https://www.gnu.org/licenses/agpl-3.0.html> para el texto completo.
+
+Los textos completos de las licencias (Apache-2.0, MIT, BSD-3-Clause, AGPL-3.0,
+GPL-2.0, HPND, PSF y la Meta Llama 3.1 Community License) están disponibles en
+los repositorios oficiales de cada proyecto.

@@ -1,0 +1,32 @@
+# Entorno local y credenciales (nunca versionar)
+.env
+!.env.example
+
+# Datos del usuario y artefactos generados
+sources/
+sources/.summaries/
+data/
+.chroma/
+.tiktoken/
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Cachés de herramientas
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Empaquetado
+build/
+dist/
+*.egg-info/
+
+# Sistema
+.DS_Store

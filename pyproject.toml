@@ -1,0 +1,37 @@
+# Configuración canónica de pytest y cobertura (T-03, RF-01, RNF-09).
+# No existe pytest.ini: este archivo es la única fuente.
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+# El console script `pytest` no añade el CWD a sys.path (a diferencia de
+# `python -m pytest`). Con `pythonpath = ["."]` el stage `test` puede ejecutar
+# `--entrypoint pytest` sin mount del host y `import rag` resuelve en /app.
+pythonpath = ["."]
+testpaths = ["tests"]
+timeout = 60
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    # El runner canónico (stage test) trae pytest-asyncio; en hosts sin el
+    # plugin la opción anterior es desconocida y no debe ensuciar la salida.
+    "ignore:Unknown config option:pytest.PytestConfigWarning",
+]
+addopts = "-m 'not host and not live and not slow and not ocr and not bench and not phase2 and not phase3' --strict-markers"
+markers = [
+    "unit: prueba unitaria sin red, sin Tesseract y sin tiktoken real",
+    "integration: prueba de integración con fakes o Chroma temporal",
+    "ocr: prueba que requiere Tesseract y el caché tiktoken real",
+    "host: prueba que requiere el host, podman/podman-compose o la imagen",
+    "live: prueba contra Ollama real",
+    "slow: prueba lenta (builds, corpus grande, memoria)",
+    "bench: benchmark; solo se ejecuta con su comando dedicado",
+    "phase2: funcionalidad diferida a fase 2",
+    "phase3: funcionalidad diferida a fase 3",
+]
+
+[tool.coverage.run]
+source = ["rag", "scripts"]
+omit = ["scripts/dev/*"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

@@ -1,0 +1,28 @@
+# Contexto de build mínimo para el stage `test` y `runtime`.
+# Sin negaciones (`!`): los artefactos de test deben seguir presentes.
+
+.git
+.env
+sources
+specs
+data
+.tiktoken
+.venv
+venv
+.pytest_cache
+.ruff_cache
+.mypy_cache
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+# Patrones recursivos: podman/buildah no aplica `__pycache__`/`*.pyc` a
+# subdirectorios; `**/` sí. Los patrones simples de arriba se conservan por
+# compatibilidad (Docker y el contrato de T-06).
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.coverage
+.coverage.*
+htmlcov
