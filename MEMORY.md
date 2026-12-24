@@ -28,11 +28,10 @@
 
 ## Hallazgos / deuda
 
-- CPU-only `llama3.1:8b` a ~2.4 tok/s → `CHAT_TIMEOUT=120` insuficiente para resumir (>15 min). Valorar GPU o subir el timeout.
-- Deuda MINOR/NIT en `review.md`: `fitz` deprecado, bloat de imagen por transitivas (`pytest`/`onnxruntime`),
-  `.dockerignore` recursivo (`**/__pycache__`), `rag/config.py` 86 % individual, `last_query_id`/`config_snapshot` sin materializar.
+- CPU-only `llama3.1:8b` a ~2.4 tok/s → `CHAT_TIMEOUT=120` insuficiente para resumir (>15 min). Documentado en README (subir a 600–3600 vía `.env`).
+- Deuda cerrada (commit `e6f7b89`): dedup `is_model_missing`, higiene de tests (`--report` a tmp_path), cita WCAG, nota CHAT_TIMEOUT.
+- Deuda aceptada (no bloqueante): `rag/config.py` 86 % individual (gate agregado RNF-12 pasa al 90 %), bloat de imagen por transitivas, `last_query_id`/`config_snapshot` de §7.8 sin materializar (el cache key `Config` frozen ya invalida).
 
 ## Próxima acción sugerida
 
-- Verificación manual E-08 (teclado) en `http://localhost:8501`.
-- Decidir `CHAT_TIMEOUT` para CPU-only y el gate de cobertura por archivo.
+- Verificación manual E-08 (teclado) en `http://localhost:8501` (única evidencia pendiente, requiere navegador).

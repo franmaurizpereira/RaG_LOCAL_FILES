@@ -761,6 +761,18 @@
 
 **Estado final de evidencias de entorno real**: E-01, E-04, E-05, E-07, E-11 **CERRADAS**. E-08 (checklist manual de teclado) pendiente de verificación humana en navegador (los tests `test_ui_theme.py` ya cubren foco visible, 44×44, contraste y movimiento reducido).
 
+---
+
+## Cierre de deuda MINOR/NIT (2026-12-24, commit `e6f7b89`)
+
+- Deduplicado `_is_model_missing` → `is_model_missing` público en `rag/embedding.py`; `app.py` lo importa.
+- Higiene de tests: `--report` a `tmp_path` en `test_ingest_cli.py`/`test_prune.py` (no se ensucia `data/`).
+- `README.md`: nota `CHAT_TIMEOUT` para CPU-only (~2.4 tok/s; recomendar 600–3600 vía `.env`).
+- `css/style.css`: cita WCAG corregida (44×44 = 2.5.5 AAA; excede 2.5.8 AA 24×24).
+- Suite canónica final: `254 passed, 23 deselected`. Push a `origin/main`.
+
+**Deuda aceptada (no bloqueante)**: `rag/config.py` 86 % individual (gate agregado RNF-12 pasa), bloat de imagen por transitivas, `last_query_id`/`config_snapshot` de §7.8 sin materializar (el cache key `Config` frozen ya invalida). E-08 (teclado) es la única evidencia pendiente, requiere navegador.
+
 ### E-07 — RSS y privilege drop (CERRADO)
 
 - `podman run` del `runtime` contra Ollama nativo (`SKIP_MODEL_BOOTSTRAP=true`, `--network host`): arranca Streamlit en 8501 (HTTP 200, health OK).
