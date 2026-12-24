@@ -203,7 +203,12 @@ def test_lock(tmp_path) -> None:
     lock_path.write_text("12345", encoding="utf-8")
 
     stderr = io.StringIO()
-    code = ingest_mod.main([], env=env, store=FakeIndexStore(), stderr=stderr)
+    code = ingest_mod.main(
+        ["--report", str(tmp_path / "report.json")],
+        env=env,
+        store=FakeIndexStore(),
+        stderr=stderr,
+    )
 
     assert code == 8
 
@@ -287,7 +292,7 @@ def test_model_missing(tmp_path, fake_tokenizer) -> None:
     env = _env(tmp_path)
 
     code = ingest_mod.main(
-        [],
+        ["--report", str(tmp_path / "report.json")],
         env=env,
         llm=FakeLLM(),
         embedder=MissingEmbedder(),

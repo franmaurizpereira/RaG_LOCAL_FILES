@@ -236,6 +236,9 @@ La segunda distro validada pasa a fase 2. Ubuntu 22.04 **no** se soporta
   paridad claro/oscuro).
 - No incluye visión (`llava:7b`), citas por página, streaming ni reindexado
   desde la UI en el MVP.
+- **CPU-only**: `llama3.1:8b` genera ~2.4 tok/s, por lo que un resumen puede
+  superar `CHAT_TIMEOUT` (default 120 s). Para CPU se recomienda subir
+  `CHAT_TIMEOUT` en `.env` (p. ej. `600`–`3600`).
 
 ## Aviso de `down -v`
 

@@ -229,9 +229,9 @@ body,
    Accesibilidad
    -------------------------------------------------------------------------- */
 
-/* Objetivos táctiles ≥ 44×44 px (WCAG 2.5.8 AA / RNF-06).
-   Selectores de controles interactivos de Streamlit; se evitan clases
-   `st-emotion-cache-*` por su inestabilidad entre versiones. */
+/* Objetivos táctiles ≥ 44×44 px (WCAG 2.5.5 AAA; excede el mínimo 24×24 de
+   WCAG 2.5.8 AA / RNF-06). Selectores de controles interactivos de Streamlit;
+   se evitan clases `st-emotion-cache-*` por su inestabilidad entre versiones. */
 button,
 .stButton button,
 [role="button"],

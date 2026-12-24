@@ -10,7 +10,13 @@ from __future__ import annotations
 
 import time
 
-__all__ = ["EmbedError", "ModelMissingError", "OllamaEmbedder", "embed_texts"]
+__all__ = [
+    "EmbedError",
+    "ModelMissingError",
+    "OllamaEmbedder",
+    "embed_texts",
+    "is_model_missing",
+]
 
 
 class ModelMissingError(Exception):
@@ -36,7 +42,7 @@ def _default_client(cfg):
     return ollama.Client(host=cfg.ollama_base_url, timeout=cfg.embed_timeout)
 
 
-def _is_model_missing(exc: BaseException) -> bool:
+def is_model_missing(exc: BaseException) -> bool:
     """Detecta «modelo ausente» en una excepción del cliente Ollama (M2).
 
     Cubre `ollama.ResponseError` con `status_code == 404` y mensajes que
@@ -82,7 +88,7 @@ class OllamaEmbedder:
         try:
             response = self.client.embed(**kwargs)
         except Exception as exc:
-            if _is_model_missing(exc):
+            if is_model_missing(exc):
                 raise ModelMissingError(
                     f"modelo de embeddings ausente: {self.cfg.embed_model}"
                 ) from exc

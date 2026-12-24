@@ -29,7 +29,12 @@ from rag.discovery import (
     STATE_NOT_MOUNTED,
     discover,
 )
-from rag.embedding import EmbedError, ModelMissingError, OllamaEmbedder
+from rag.embedding import (
+    EmbedError,
+    ModelMissingError,
+    OllamaEmbedder,
+    is_model_missing,
+)
 from rag.index import IndexStore
 
 APP_DIR = Path(__file__).resolve().parent
@@ -121,14 +126,6 @@ def load_css(path: Path = CSS_PATH) -> None:
 # --------------------------------------------------------------------------- #
 
 
-def _is_model_missing(exc: BaseException) -> bool:
-    """Detecta «modelo ausente» en una excepción del cliente Ollama."""
-    if getattr(exc, "status_code", None) == 404:
-        return True
-    message = str(exc).lower()
-    return "not found" in message or "model not found" in message
-
-
 def _default_chat_client(cfg):
     """Cliente de chat real sobre Ollama `/api/chat` (lazy; RF-22)."""
     import ollama
@@ -143,7 +140,7 @@ def _default_chat_client(cfg):
                 options={"temperature": cfg.llm_temperature, "seed": cfg.llm_seed},
             )
         except Exception as exc:
-            if _is_model_missing(exc):
+            if is_model_missing(exc):
                 raise ModelMissingError(
                     f"modelo de chat ausente: {cfg.chat_model}"
                 ) from exc

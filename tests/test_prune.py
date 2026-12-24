@@ -108,11 +108,19 @@ def test_requires_yes(tmp_path, fake_tokenizer, fake_embedder) -> None:
     env = _env(tmp_path)
     store = FakeIndexStore([_chunk("viejo.md")])
 
-    code = ingest_mod.main(["--prune"], env=env, store=store)
+    code = ingest_mod.main(
+        ["--prune", "--report", str(tmp_path / "report.json")],
+        env=env,
+        store=store,
+    )
     assert code == 6
     assert store.count() == 1
 
-    code2 = ingest_mod.main(["--rebuild"], env=env, store=store)
+    code2 = ingest_mod.main(
+        ["--rebuild", "--report", str(tmp_path / "report.json")],
+        env=env,
+        store=store,
+    )
     assert code2 == 6
     assert store.count() == 1
 
@@ -123,7 +131,11 @@ def test_zero_docs(tmp_path) -> None:
     env = _env(tmp_path)
     store = FakeIndexStore([_chunk("viejo.md")])
 
-    code = ingest_mod.main(["--prune", "--yes"], env=env, store=store)
+    code = ingest_mod.main(
+        ["--prune", "--yes", "--report", str(tmp_path / "report.json")],
+        env=env,
+        store=store,
+    )
 
     assert code == 6
     assert store.count() == 1
@@ -134,16 +146,32 @@ def test_only_conflict(tmp_path) -> None:
     _write_doc(tmp_path)
     env = _env(tmp_path)
     store = FakeIndexStore()
+    report = str(tmp_path / "report.json")
 
     assert (
-        ingest_mod.main(["--prune", "--yes", "--only", "notas.md"], env=env, store=store)
+        ingest_mod.main(
+            ["--prune", "--yes", "--only", "notas.md", "--report", report],
+            env=env,
+            store=store,
+        )
         == 6
     )
     assert (
-        ingest_mod.main(["--rebuild", "--yes", "--only", "notas.md"], env=env, store=store)
+        ingest_mod.main(
+            ["--rebuild", "--yes", "--only", "notas.md", "--report", report],
+            env=env,
+            store=store,
+        )
         == 6
     )
-    assert ingest_mod.main(["--rebuild", "--yes", "--prune"], env=env, store=store) == 6
+    assert (
+        ingest_mod.main(
+            ["--rebuild", "--yes", "--prune", "--report", report],
+            env=env,
+            store=store,
+        )
+        == 6
+    )
 
 
 def test_not_mounted(tmp_path) -> None:
@@ -154,7 +182,7 @@ def test_not_mounted(tmp_path) -> None:
     store = FakeIndexStore([_chunk("viejo.md")])
 
     code = ingest_mod.main(
-        ["--prune", "--yes"],
+        ["--prune", "--yes", "--report", str(tmp_path / "report.json")],
         env=env,
         store=store,
         mount_probe=lambda path: False,
