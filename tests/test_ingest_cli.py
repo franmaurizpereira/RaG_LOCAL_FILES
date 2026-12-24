@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,6 +17,9 @@ import rag
 from scripts import ingest as ingest_mod
 
 pytestmark = pytest.mark.integration
+
+ROOT = Path(__file__).resolve().parents[1]
+CORPUS = ROOT / "tests" / "fixtures" / "corpus_min"
 
 
 def _env(tmp_path: Path) -> dict[str, str]:
@@ -99,6 +103,38 @@ class _DimEmbedder:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [[0.1] * self.dim for _ in texts]
+
+
+class FakeOcr:
+    """OCR inyectable por página; registra los números de página recibidos."""
+
+    def __init__(
+        self, text: str = "", *, per_page: dict[int, str] | None = None
+    ) -> None:
+        self.text = text
+        self.per_page = per_page or {}
+        self.pages: list[int | None] = []
+
+    def __call__(self, image: bytes, page: int | None) -> str:
+        assert image
+        self.pages.append(page)
+        return self.per_page.get(page, self.text)
+
+
+class _FailingUpsertStore(FakeIndexStore):
+    """Índice en memoria cuyo `reindex_source` devuelve `ok=False`."""
+
+    def reindex_source(self, chunks, embeddings) -> SimpleNamespace:
+        del chunks, embeddings
+        return SimpleNamespace(ok=False, cleanup_failed=False, chunks=0)
+
+
+def _copy_corpus(tmp_path: Path, *names: str) -> Path:
+    sources = tmp_path / "sources"
+    sources.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        shutil.copy(CORPUS / name, sources / name)
+    return sources
 
 
 # --------------------------------------------------------------------------- #
@@ -409,3 +445,121 @@ def test_dry_run_no_llm_no_summaries(tmp_path, fake_tokenizer, fake_embedder) ->
     data = json.loads(report_path.read_text(encoding="utf-8"))
     assert data["counters"]["documents"] == 2
     assert all(d["status"] == "ok" for d in data["documents"])
+
+
+def test_failed_pages_report(tmp_path, fake_tokenizer, fake_embedder) -> None:
+    """T-53: un fallo parcial de páginas se refleja en `failed_pages` del informe."""
+    _copy_corpus(tmp_path, "mixto.pdf")
+    env = _env(tmp_path)
+    report_path = tmp_path / "report.json"
+    store = FakeIndexStore()
+    fake = FakeOcr("ocrcorto")
+
+    code = ingest_mod.main(
+        ["--report", str(report_path)],
+        env=env,
+        llm=FakeLLM(),
+        embedder=fake_embedder,
+        tokenizer=fake_tokenizer,
+        ocr=fake,
+        store=store,
+    )
+
+    assert code == 0
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    assert data["schema_version"] == rag.SCHEMA_VERSION
+    docs = {d["source"]: d for d in data["documents"]}
+    assert docs["mixto.pdf"]["status"] == "ok"
+    assert docs["mixto.pdf"]["failed_pages"] == [2]
+    assert docs["mixto.pdf"]["pages"] == 2
+    assert fake.pages == [2]
+    assert store.count() > 0
+
+
+def test_failed_pages_report_upsert_failure(
+    tmp_path, fake_tokenizer, fake_embedder
+) -> None:
+    """T-53: la rama de fallo de upsert también propaga `failed_pages`."""
+    _copy_corpus(tmp_path, "mixto.pdf")
+    env = _env(tmp_path)
+    report_path = tmp_path / "report.json"
+
+    code = ingest_mod.main(
+        ["--report", str(report_path)],
+        env=env,
+        llm=FakeLLM(),
+        embedder=fake_embedder,
+        tokenizer=fake_tokenizer,
+        ocr=FakeOcr("ocrcorto"),
+        store=_FailingUpsertStore(),
+    )
+
+    assert code == 5
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    docs = {d["source"]: d for d in data["documents"]}
+    assert docs["mixto.pdf"]["status"] == "failed"
+    assert docs["mixto.pdf"]["error"] == "upsert fallido"
+    assert docs["mixto.pdf"]["failed_pages"] == [2]
+
+
+def test_all_pages_illegible_continues_lote(
+    tmp_path, fake_tokenizer, fake_embedder
+) -> None:
+    """T-53: documento totalmente ilegible falla con `failed_pages: []`; el lote sigue."""
+    sources = _copy_corpus(tmp_path, "escaneado.pdf")
+    (sources / "notas.md").write_text(
+        "Texto de notas de prueba.\n" * 40, encoding="utf-8"
+    )
+    env = _env(tmp_path)
+    report_path = tmp_path / "report.json"
+    store = FakeIndexStore()
+
+    code = ingest_mod.main(
+        ["--report", str(report_path)],
+        env=env,
+        llm=FakeLLM(),
+        embedder=fake_embedder,
+        tokenizer=fake_tokenizer,
+        ocr=FakeOcr("ocrcorto"),
+        store=store,
+    )
+
+    assert code == 5
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    assert data["counters"]["failures"] == 1
+    docs = {d["source"]: d for d in data["documents"]}
+    failed = docs["escaneado.pdf"]
+    assert failed["status"] == "failed"
+    assert "todas las páginas ilegibles" in failed["error"]
+    assert "escaneado.pdf" in failed["error"]
+    assert failed["failed_pages"] == []
+    valid = docs["notas.md"]
+    assert valid["status"] == "ok"
+    assert {item.metadata["source"] for item in store.items} == {"notas.md"}
+
+
+def test_single_all_pages_illegible_exit5(
+    tmp_path, fake_tokenizer, fake_embedder
+) -> None:
+    """T-53: un único documento totalmente ilegible sale 5 con el mensaje completo."""
+    _copy_corpus(tmp_path, "escaneado.pdf")
+    env = _env(tmp_path)
+    report_path = tmp_path / "report.json"
+
+    code = ingest_mod.main(
+        ["--report", str(report_path)],
+        env=env,
+        llm=FakeLLM(),
+        embedder=fake_embedder,
+        tokenizer=fake_tokenizer,
+        ocr=FakeOcr("ocrcorto"),
+        store=FakeIndexStore(),
+    )
+
+    assert code == 5
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    assert data["counters"]["failures"] == 1
+    (doc,) = data["documents"]
+    assert doc["status"] == "failed"
+    assert "escaneado.pdf: todas las páginas ilegibles (páginas 1, 2)" in doc["error"]
+    assert doc["failed_pages"] == []

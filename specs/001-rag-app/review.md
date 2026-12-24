@@ -779,3 +779,24 @@
 - **RSS en reposo ~61 MB** (VmRSS 63 032 kB; `podman stats` MEM 51.25 MB) → muy por debajo del objetivo ≤800 MiB de RNF-04.
 - **Privilege drop confirmado**: PID 1 = `streamlit`, UID 1000/GID 1000 (`appuser:appgroup`), arrancado vía `gosu` (RNF-05).
 - Contenedor `rag-app-rss` detenido y eliminado tras la medición.
+
+---
+
+## BUG-4 — página ilegible aborta el documento entero (2026-12-24, ABIERTO)
+
+Detectado al ingerir `sources/MF1UF2 Manual Completo.pdf` (192 páginas con texto embebido):
+
+- La página 1 es portada con 26 caracteres (`"5G TECNOLOGÍA Y SERVICIOS"`) < `PDF_TEXT_THRESHOLD=50` → `_extract_pdf` intenta OCR → OCR < 50 → `_run_ocr` lanza `ExtractError("pagina_ilegible")`.
+- `scripts/ingest.py` marca el **documento** como `failed` (0 chunks) y sale 5, perdiendo las 191 páginas válidas.
+- **Desviación de la spec 001**: RF-12 («página ilegible se reporta como fallo de página, no como documento vacío»), RNF-10 («…sin tumbar el lote») y §5.1.2 («Fallo de página reportado»). El test `test_extract_pdf.py::test_unreadable_page` se llama "fallo de página" pero exige `ExtractError`.
+
+**Corrección esperada**: una página ilegible se registra como fallo de página (log + `pages_failed`/`failed_pages`) y el documento continúa con las páginas válidas; si **todas** las páginas fallan, el documento falla. Aplica también a imágenes/TIFF multipágina. Se abre `specs/002-paginas-ilegibles/` para el flujo SDD.
+
+### T-55 — Deuda C-20 cerrada (2026-12-24)
+
+- Añadidos tests en `tests/test_config.py` (64 tests, todos pass) para cubrir ramas críticas de `rag/config.py` sin modificar el archivo.
+- **Resultado**: comando canónico de RNF-12/18 pasa de 89 % a **91 %** (4 módulos: `config 88 %`, `citations 100 %`, `confidence 100 %`, `chunking 96 %`; total 91 %).
+- La deuda C-20 (fijada en review 001 como "90 %") quedó cerrada con tests-only, respetando RNF-16 (sin tocar `rag/config.py`).
+- Dependencias: T-55→T-53; T-54 (verificación integral) re-ejecutada y verde.
+
+**Deuda aceptada (no bloqueante)**: `rag/config.py` 88 % individual (gate agregado RNF-12/18 pasa al 91 % sobre 4 módulos), bloat de imagen por transitivas, `last_query_id`/`config_snapshot` de §7.8 sin materializar (el cache key `Config` frozen ya invalida). E-08 (teclado) es la única evidencia pendiente, requiere navegador.

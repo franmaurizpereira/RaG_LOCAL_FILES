@@ -136,7 +136,42 @@ def test_ingest_report_fields() -> None:
         "summary",
         "duration_ms",
         "error",
+        "failed_pages",
     }
+
+
+def test_extract_result_pages_failed_default() -> None:
+    """RF-34: `ExtractResult.pages_failed` es aditivo, `list` vacía por defecto."""
+    assert "pages_failed" in _field_names(rag.ExtractResult)
+    hint = get_type_hints(rag.ExtractResult)["pages_failed"]
+    assert get_origin(hint) is list
+    assert get_args(hint) == (int,)
+
+    first = rag.ExtractResult(source="a.pdf", method="text", pages=1)
+    second = rag.ExtractResult(source="b.pdf", method="text", pages=1)
+    assert isinstance(first.pages_failed, list)
+    assert first.pages_failed == []
+    assert second.pages_failed == []
+    first.pages_failed.append(2)
+    assert first.pages_failed == [2]
+    assert second.pages_failed == []
+
+
+def test_document_report_failed_pages_default() -> None:
+    """RF-34: `DocumentReport.failed_pages` es aditivo, `list` vacía por defecto."""
+    assert "failed_pages" in _field_names(rag.DocumentReport)
+    hint = get_type_hints(rag.DocumentReport)["failed_pages"]
+    assert get_origin(hint) is list
+    assert get_args(hint) == (int,)
+
+    first = rag.DocumentReport(source="a.pdf", status="ok")
+    second = rag.DocumentReport(source="b.pdf", status="failed")
+    assert isinstance(first.failed_pages, list)
+    assert first.failed_pages == []
+    assert second.failed_pages == []
+    first.failed_pages.append(3)
+    assert first.failed_pages == [3]
+    assert second.failed_pages == []
 
 
 def test_answer_result_fields() -> None:

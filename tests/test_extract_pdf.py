@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import logging
+import re
 import shutil
 import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
+import rag
 from rag.config import load_config
 from rag.extract import ExtractError, extract
+from rag.summarize import summarize
 
 pytestmark = pytest.mark.unit
 
@@ -44,14 +49,29 @@ def _copy(cfg, name: str) -> Path:
 class FakeOcr:
     """OCR inyectable por página; registra los números de página recibidos."""
 
-    def __init__(self, text: str) -> None:
+    def __init__(
+        self, text: str = "", *, per_page: dict[int, str] | None = None
+    ) -> None:
         self.text = text
+        self.per_page = per_page or {}
         self.pages: list[int | None] = []
 
     def __call__(self, image: bytes, page: int | None) -> str:
         assert image
         self.pages.append(page)
-        return self.text
+        return self.per_page.get(page, self.text)
+
+
+class _LLM:
+    """Cliente de chat mínimo e inyectable (no toca red)."""
+
+    def __init__(self, reply: str) -> None:
+        self.reply = reply
+        self.calls: list[str] = []
+
+    def __call__(self, prompt: str) -> str:
+        self.calls.append(prompt)
+        return self.reply
 
 
 def test_page_map(tmp_path: Path) -> None:
@@ -137,17 +157,137 @@ def test_mixed_pdf(tmp_path: Path) -> None:
 
 
 def test_unreadable_page(tmp_path: Path) -> None:
-    """OCR por debajo de `PDF_TEXT_THRESHOLD` se reporta como fallo de página."""
+    """Una página ilegible se marca como fallo de página y no aborta el PDF."""
     cfg = _cfg(tmp_path, PDF_TEXT_THRESHOLD="50")
     path = _copy(cfg, "mixto.pdf")
-    fake = FakeOcr("")  # página 2 queda por debajo del umbral útil
+    fake = FakeOcr("ocrfallido")  # página 2 queda por debajo del umbral útil
+
+    result = extract(path, cfg, ocr=fake)
+
+    assert result.method == "text"
+    assert result.pages == 2
+    assert result.pages_text == [1]
+    assert result.pages_ocr == []
+    assert list(result.pages_map) == [1]
+    assert result.pages_failed == [2]
+    assert fake.pages == [2]
+    assert "Primera página" in result.text
+    assert "ocrfallido" not in result.text
+
+
+def test_illegible_page_log(tmp_path: Path, caplog, monkeypatch) -> None:
+    """Fallo de página trazable por `log_stage`, sin texto del OCR fallido."""
+    cfg = _cfg(tmp_path, PDF_TEXT_THRESHOLD="50")
+    path = _copy(cfg, "mixto.pdf")
+    failed_text = "FALLA_OCR_SECRETA"
+    fake = FakeOcr(failed_text)
+    monkeypatch.setattr(logging.getLogger("rag"), "propagate", True)
+    caplog.set_level(logging.INFO, logger="rag")
+
+    extract(path, cfg, ocr=fake)
+
+    lines = [record.getMessage() for record in caplog.records]
+    assert any(
+        "etapa=extraccion" in line
+        and "source=mixto.pdf" in line
+        and "page=2" in line
+        and "method=ocr" in line
+        and "status=failed" in line
+        and "error=pagina_ilegible" in line
+        for line in lines
+    ), caplog.text
+    assert failed_text not in caplog.text
+    assert "Marta Ruiz Delgado" not in caplog.text
+
+
+def test_partial_illegible_ocr_pdf(tmp_path: Path) -> None:
+    """PDF escaneado: pág. 1 OCR válido y pág. 2 corta ⇒ documento válido."""
+    cfg = _cfg(tmp_path, PDF_TEXT_THRESHOLD="50")
+    path = _copy(cfg, "escaneado.pdf")
+    page1_text = (
+        "Texto OCR valido de la primera pagina escaneada con cifras 2025 y "
+        "nombres propios suficientes."
+    )
+    fake = FakeOcr(per_page={1: page1_text, 2: "ocrcorto"})
+
+    result = extract(path, cfg, ocr=fake)
+
+    assert result.method == "ocr"
+    assert result.pages == 2
+    assert result.pages_text == []
+    assert result.pages_ocr == [1]
+    assert result.pages_failed == [2]
+    assert list(result.pages_map) == [1]
+    assert fake.pages == [1, 2]
+    assert page1_text.replace("\n", " ") in result.text
+    assert "ocrcorto" not in result.text
+
+
+def test_all_pages_illegible_pdf(tmp_path: Path) -> None:
+    """Si todas las páginas fallan, el documento falla enumerándolas."""
+    cfg = _cfg(tmp_path, PDF_TEXT_THRESHOLD="50")
+    path = _copy(cfg, "escaneado.pdf")
+    fake = FakeOcr("ocrcorto")
 
     with pytest.raises(ExtractError) as error:
         extract(path, cfg, ocr=fake)
 
     assert error.value.cause == "pagina_ilegible"
-    assert "página 2" in str(error.value).lower()
-    assert fake.pages == [2]
+    message = str(error.value)
+    assert "escaneado.pdf" in message
+    assert "todas las páginas ilegibles (páginas 1, 2)" in message
+    assert fake.pages == [1, 2]
+
+
+def test_illegible_page_summary_valid_only(tmp_path: Path) -> None:
+    """El resumen consume solo páginas válidas y conserva §7.4.1."""
+    cfg = _cfg(tmp_path, PDF_TEXT_THRESHOLD="50")
+    path = _copy(cfg, "mixto.pdf")
+    failed_text = "FALLA_OCR_SECRETA"
+    extracted = extract(path, cfg, ocr=FakeOcr(failed_text))
+    assert extracted.pages_failed == [2]
+
+    reply = " ".join(f"resumen{i}" for i in range(80))
+    llm = _LLM(reply)
+    result = summarize(extracted, cfg, llm)
+
+    assert result.summary is True
+    assert len(llm.calls) == 1
+    prompt = llm.calls[0]
+    assert "Marta Ruiz Delgado" in prompt
+    assert failed_text not in prompt
+    assert result.pages == 2
+    assert result.pages_text == [1]
+    assert result.pages_ocr == []
+
+    assert result.path is not None
+    content = result.path.read_text(encoding="utf-8")
+    match = re.match(r"^---\n(.*?)\n---\n", content, re.DOTALL)
+    assert match, "frontmatter ausente"
+    frontmatter = yaml.safe_load(match.group(1))
+    expected = {
+        "schema_version",
+        "source",
+        "source_sha256",
+        "summary_model",
+        "summary_prompt_version",
+        "summary_language",
+        "method",
+        "pages",
+        "pages_text",
+        "pages_ocr",
+        "source_words",
+        "summary_words",
+        "compression_ratio",
+        "created_at",
+    }
+    assert set(frontmatter) == expected
+    assert "failed_pages" not in frontmatter
+    assert "pages_failed" not in frontmatter
+    assert frontmatter["pages"] == 2
+    assert frontmatter["pages_text"] == [1]
+    assert frontmatter["pages_ocr"] == []
+    assert {field.name for field in rag.SummaryFrontmatter.__dataclass_fields__.values()} == expected
 
 
 def test_max_pdf_pages(tmp_path: Path) -> None:

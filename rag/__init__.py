@@ -48,6 +48,7 @@ class ExtractResult:
     pages_ocr: list[int] = field(default_factory=list)
     text: str = ""
     pages_map: dict[int, PageText] = field(default_factory=dict)
+    pages_failed: list[int] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -179,6 +180,7 @@ class DocumentReport:
     summary: bool = False
     duration_ms: int = 0
     error: str | None = None
+    failed_pages: list[int] = field(default_factory=list)
 
 
 @dataclass

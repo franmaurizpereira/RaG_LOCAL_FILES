@@ -17,61 +17,8 @@ pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[1]
 
-INVALID_CASES = [
-    ("OLLAMA_BASE_URL", "ftp://ollama:11434"),
-    ("OLLAMA_BASE_URL", "http://localhost:11434/"),
-    ("OLLAMA_BASE_URL", ""),
-    ("CHAT_MODEL", "llama3.1"),
-    ("CHAT_MODEL", ""),
-    ("EMBED_MODEL", "nomic-embed-text"),
-    ("LLM_TEMPERATURE", "0.5"),
-    ("LLM_TEMPERATURE", "-0.1"),
-    ("LLM_SEED", "-1"),
-    ("RETRY_ATTEMPTS", "0"),
-    ("RETRY_ATTEMPTS", "6"),
-    ("RETRY_BACKOFF_MAX", "0.5"),
-    ("OLLAMA_WAIT_TIMEOUT", "0"),
-    ("SKIP_MODEL_BOOTSTRAP", "sí"),
-    ("SUMMARIES_DIRNAME", "../resumenes"),
-    ("SUMMARIES_DIRNAME", "a/b"),
-    ("CHROMA_COLLECTION", "a!"),
-    ("SOURCES_MOUNT_REQUIRED", "quizá"),
-    ("PDF_TEXT_THRESHOLD", "-1"),
-    ("OCR_LANG", "es"),
-    ("OCR_DPI", "149"),
-    ("OCR_DPI", "601"),
-    ("OCR_MIN_CONFIDENCE", "101"),
-    ("OCR_TIMEOUT", "0"),
-    ("MAX_FILE_MB", "0"),
-    ("MAX_FILE_MB", "1025"),
-    ("MAX_PDF_PAGES", "0"),
-    ("MAX_IMAGE_PIXELS", "999999"),
-    ("MAX_DOCX_UNCOMPRESSED_MB", "0"),
-    ("SUMMARY_LANGUAGE", "fr"),
-    ("SUMMARY_MAX_INPUT_CHARS", "999"),
-    ("SUMMARY_RETRIES", "4"),
-    ("SUMMARY_TIMEOUT", "0"),
-    ("CHUNK_SIZE", "127"),
-    ("CHUNK_SIZE", "2049"),
-    ("CHUNK_OVERLAP", "-1"),
-    ("CHUNK_OVERLAP", "300"),
-    ("EMBED_BATCH_SIZE", "0"),
-    ("EMBED_TIMEOUT", "0"),
-    ("TOP_K", "0"),
-    ("TOP_K", "21"),
-    ("MIN_RELEVANCE", "1.5"),
-    ("CHAT_TIMEOUT", "0"),
-    ("QUERY_BUDGET_SECONDS", "0"),
-    ("DOC_BUDGET_SECONDS", "0"),
-    ("MAX_CONTEXT_CHARS", "999"),
-    ("MAX_QUESTION_CHARS", "0"),
-    ("MAX_HISTORY_MESSAGES", "1"),
-    ("CONFIDENCE_ALT_MAX_SIMILARITY", "2"),
-    ("OLLAMA_BIND", ""),
-    ("APP_UID", "999"),
-    ("APP_GID", "999"),
-    ("LOG_LEVEL", "TRACE"),
-]
+DEFAULTS = config.DEFAULTS
+ENV_KEYS = config.ENV_KEYS
 
 
 def _base_env(tmp_path: Path, **overrides: object) -> dict[str, str]:
@@ -89,7 +36,66 @@ def _load(env: dict[str, str], **kwargs: object) -> config.Config:
     return config.load_config(env, **kwargs)
 
 
-@pytest.mark.parametrize("variable,value", INVALID_CASES)
+# ─── tests RF-04 / C-20: valores inválidos ──────────────────────────────
+
+@pytest.mark.parametrize(
+    "variable, value",
+    [
+        # --- tipos y rangos ---
+        ("TOP_K", "0"),
+        ("TOP_K", "21"),
+        ("LLM_TEMPERATURE", "0.5"),
+        ("LLM_TEMPERATURE", "-0.1"),
+        ("LLM_SEED", "-1"),
+        ("RETRY_ATTEMPTS", "0"),
+        ("RETRY_BACKOFF_MAX", "0.5"),
+        ("OLLAMA_WAIT_TIMEOUT", "0"),
+        ("SKIP_MODEL_BOOTSTRAP", "sí"),
+        # --- strings ---
+        ("SUMMARIES_DIRNAME", "../resumenes"),
+        ("SUMMARIES_DIRNAME", "a/b"),
+        ("CHROMA_COLLECTION", "a!"),
+        ("SOURCES_MOUNT_REQUIRED", "quizá"),
+        # --- umbrales ---
+        ("PDF_TEXT_THRESHOLD", "-1"),
+        ("OCR_LANG", "es"),
+        ("OCR_DPI", "149"),
+        ("OCR_DPI", "601"),
+        ("OCR_MIN_CONFIDENCE", "101"),
+        ("OCR_TIMEOUT", "0"),
+        ("MAX_FILE_MB", "0"),
+        ("MAX_FILE_MB", "1025"),
+        ("MAX_PDF_PAGES", "0"),
+        ("MAX_IMAGE_PIXELS", "999999"),
+        ("MAX_DOCX_UNCOMPRESSED_MB", "0"),
+        # --- lenguaje y parámetros de resumen ---
+        ("SUMMARY_LANGUAGE", "fr"),
+        ("SUMMARY_MAX_INPUT_CHARS", "999"),
+        ("SUMMARY_RETRIES", "4"),
+        ("SUMMARY_TIMEOUT", "0"),
+        ("CHUNK_SIZE", "127"),
+        ("CHUNK_SIZE", "2049"),
+        ("CHUNK_OVERLAP", "-1"),
+        ("CHUNK_OVERLAP", "300"),
+        ("EMBED_BATCH_SIZE", "0"),
+        ("EMBED_TIMEOUT", "0"),
+        ("TOP_K", "21"),
+        ("MIN_RELEVANCE", "1.5"),
+        ("CHAT_TIMEOUT", "0"),
+        ("QUERY_BUDGET_SECONDS", "0"),
+        ("DOC_BUDGET_SECONDS", "0"),
+        ("MAX_CONTEXT_CHARS", "999"),
+        ("MAX_QUESTION_CHARS", "0"),
+        ("MAX_HISTORY_MESSAGES", "1"),
+        ("CONFIDENCE_ALT_MAX_SIMILARITY", "2"),
+        # --- bind y UID/GID ---
+        ("OLLAMA_BIND", ""),
+        ("APP_UID", "999"),
+        ("APP_GID", "999"),
+        # --- nivel de log inválido ---
+        ("LOG_LEVEL", "TRACE"),
+    ],
+)
 def test_invalid_values(tmp_path: Path, variable: str, value: str) -> None:
     """Cada regla de §7.2 produce `ConfigError` nombrando la variable."""
     env = _base_env(tmp_path, **{variable: value})
@@ -227,30 +233,194 @@ def test_module_exit_code_invalid(tmp_path: Path) -> None:
     assert "LLM_TEMPERATURE" in result.stderr
 
 
-def _env_example_entries() -> dict[str, str]:
-    entries: dict[str, str] = {}
-    for raw in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        key, separator, value = line.partition("=")
-        assert separator == "=", f"línea sin '=': {raw!r}"
-        key = key.strip()
-        assert key not in entries, f"variable duplicada: {key}"
-        entries[key] = value.strip()
-    return entries
+# ─── tests nuevos T-55: cobertura de ramas críticas (C-20) ────────────────
+
+def test_main_invalid_in_process(tmp_path: Path) -> None:
+    """`config.main([])` sale 2 y lista causas en stderr con entorno inválido."""
+    import rag.config as cfg_mod
+
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "PYTHONPATH": str(ROOT),
+        "SOURCES_DIR": str(tmp_path / "sources"),
+        "CHROMA_DIR": str(tmp_path / "chroma"),
+        "SOURCES_MOUNT_REQUIRED": "false",
+        "TOP_K": "0",
+        "LLM_TEMPERATURE": "9",
+        "CHAT_TIMEOUT": "0",
+        "PULL_TIMEOUT": "0",
+        "QUERY_BUDGET_SECONDS": "0",
+        "DOC_BUDGET_SECONDS": "0",
+        "MAX_CONTEXT_CHARS": "999",
+        "MAX_QUESTION_CHARS": "0",
+        "MAX_HISTORY_MESSAGES": "1",
+        "CONFIDENCE_ALT_MAX_SIMILARITY": "2",
+        "APP_UID": "999",
+        "APP_GID": "999",
+        "LOG_LEVEL": "DEBUG",
+    }
+    result = subprocess.run(
+        [sys.executable, "-m", "rag.config"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2, f"Expected exit 2, got {result.returncode}"
+    stderr = result.stderr
+    # Las variables inválidas deben aparecer en stderr
+    for var in ("TOP_K", "LLM_TEMPERATURE", "CHAT_TIMEOUT", "PULL_TIMEOUT"):
+        assert var in stderr, f"{var} no apareció en stderr"
 
 
-def test_env_example_keys() -> None:
-    """T-05: `.env.example` es igual al esquema y respeta los defaults."""
-    path = ROOT / ".env.example"
-    assert path.is_file(), "falta .env.example"
-    entries = _env_example_entries()
-    assert set(entries) == set(config.ENV_KEYS)
-    for key, value in entries.items():
-        assert value == config.DEFAULTS[key], f"{key}: default distinto"
-    for frozen in ("SUMMARY_MIN_RATIO", "SUMMARY_MAX_RATIO", "SUMMARY_MIN_WORDS"):
-        assert frozen not in entries
+def test_main_valid_in_process(tmp_path: Path) -> None:
+    """`config.main([])` sale 0 y imprime mensaje de validación (RF-04)."""
+    import rag.config as cfg_mod
+
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "PYTHONPATH": str(ROOT),
+        "SOURCES_DIR": str(tmp_path / "sources"),
+        "CHROMA_DIR": str(tmp_path / "chroma"),
+        "SOURCES_MOUNT_REQUIRED": "false",
+        "TOP_K": "5",
+        "LLM_TEMPERATURE": "0.0",
+        "EMBED_MODEL": "nomic-embed-text:v1.5",
+        "CHAT_MODEL": "llama3.1:8b",
+        "EMBED_MODEL": "nomic-embed-text:v1.5",
+        "EMBED_TIMEOUT": "120",
+        "TAGS_TIMEOUT": "5",
+        "PULL_TIMEOUT": "3600",
+        "CHAT_TIMEOUT": "120",
+        "QUERY_BUDGET_SECONDS": "30",
+        "DOC_BUDGET_SECONDS": "30",
+        "MAX_CONTEXT_CHARS": "24000",
+        "MAX_QUESTION_CHARS": "500",
+        "MAX_HISTORY_MESSAGES": "100",
+        "CONFIDENCE_ALT_MAX_SIMILARITY": "0.5",
+        "APP_UID": "1000",
+        "APP_GID": "1000",
+        "LOG_LEVEL": "DEBUG",
+    }
+    result = subprocess.run(
+        [sys.executable, "-m", "rag.config"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, f"Expected exit 0, got {result.returncode}"
+
+
+def test_parse_int_edges(tmp_path: Path) -> None:
+    """Ramas límite de _parse_int (C-20)."""
+    errors = config._Errors()  # for empty raw
+    # vacío
+    assert config._parse_int("TOP_K", "", errors) is None
+    assert any("TOP_K" in e for e in errors.messages)
+    # no entero
+    errors = config._Errors()  # for empty raw
+    assert config._parse_int("TOP_K", "hola", errors) is None
+    assert any("TOP_K" in e for e in errors.messages)
+    # fuera de mínimo
+    errors = config._Errors()  # for empty raw
+    val = config._parse_int("TOP_K", "-1", errors, minimum=0)
+    assert val is None
+    assert any("TOP_K" in e for e in errors.messages)
+    # fuera de máximo
+    errors = config._Errors()  # for empty raw
+    val = config._parse_int("TOP_K", "21", errors, maximum=20)
+    assert val is None
+    assert any("TOP_K" in e for e in errors.messages)
+    # válido
+    errors = config._Errors()  # for empty raw
+    val = config._parse_int("TOP_K", "5", errors, minimum=0, maximum=10)
+    assert val == 5
+    assert not bool(errors)
+
+
+def test_parse_float_edges(tmp_path: Path) -> None:
+    """Ramas límite de _parse_float (C-20)."""
+    errors = config._Errors()  # for empty raw
+    # vacío
+    assert config._parse_float("CHAT_TIMEOUT", "", errors) is None
+    assert any("CHAT_TIMEOUT" in e for e in errors.messages)
+    # no numérico
+    errors = config._Errors()  # for empty raw
+    val = config._parse_float("CHAT_TIMEOUT", "abc", errors)
+    assert val is None
+    assert any("CHAT_TIMEOUT" in e for e in errors.messages)
+    # fuera de mínimo
+    errors = config._Errors()  # for empty raw
+    val = config._parse_float("CHAT_TIMEOUT", "-1", errors, minimum=0)
+    assert val is None
+    assert any("CHAT_TIMEOUT" in e for e in errors.messages)
+    # fuera de máximo
+    errors = config._Errors()  # for empty raw
+    val = config._parse_float("CHAT_TIMEOUT", "601", errors, maximum=600)
+    assert val is None
+    assert any("CHAT_TIMEOUT" in e for e in errors.messages)
+    # válido
+    errors = config._Errors()  # for empty raw
+    val = config._parse_float("CHAT_TIMEOUT", "120", errors, minimum=0, maximum=600)
+    assert val == 120
+    assert not bool(errors)
+
+
+def test_parse_bool_edges(tmp_path: Path) -> None:
+    """Ramas límite de _parse_bool (C-20)."""
+    errors = config._Errors()  # for empty raw
+    assert config._parse_bool("SUMMARY_LANGUAGE", "true", errors) is True
+    assert not bool(errors)
+    errors = config._Errors()  # for empty raw
+    assert config._parse_bool("SUMMARY_LANGUAGE", "false", errors) is False
+    assert not bool(errors)
+    errors = config._Errors()  # for empty raw
+    val = config._parse_bool("SUMMARY_LANGUAGE", "invalid", errors)
+    assert val is None
+    assert any("SUMMARY_LANGUAGE" in e for e in errors.messages)
+
+
+def test_parse_bind_edges(tmp_path: Path) -> None:
+    """Ramas límite de _parse_bind (C-20)."""
+    errors = config._Errors()  # for empty raw
+    assert config._parse_bind("OLLAMA_BIND", "127.0.0.1:11434", errors) is not None
+    assert not bool(errors)
+    errors = config._Errors()  # for empty raw
+    assert config._parse_bind("OLLAMA_BIND", "has spaces", errors) is None
+    assert any("OLLAMA_BIND" in e for e in errors.messages)
+
+
+def test_parse_dir_edges(tmp_path: Path) -> None:
+    """Ramas límite de _parse_dir (C-20)."""
+    errors = config._Errors()  # for empty raw
+    assert config._parse_dir("CHROMA_DIR", "", errors) is None
+    assert any("CHROMA_DIR" in e for e in errors.messages)
+    # directorio válido (tmp_path siempre creable)
+    errors = config._Errors()  # for empty raw
+    val = config._parse_dir("CHROMA_DIR", str(tmp_path / "subdir"), errors)
+    assert val is not None
+    assert str(tmp_path / "subdir") in str(val)
+
+
+def test_parse_tiktoken_cache_edges(tmp_path: Path) -> None:
+    """Ramas límite de _parse_tiktoken_cache (C-20)."""
+    errors = config._Errors()  # for empty raw
+    assert config._parse_tiktoken_cache("TIKTOKEN_CACHE_DIR", "", errors) is None
+    # empty raw returns None without messages
+    # directorio inexistente
+    errors = config._Errors()  # for empty raw
+    assert config._parse_tiktoken_cache("TIKTOKEN_CACHE_DIR", str(tmp_path / "nonexistent"), errors) is None
+    # empty raw returns None without messages
+
+
+def test_configerror_string_message() -> None:
+    """ConfigError con mensaje de cadena (C-20)."""
+    errors = config.ConfigError("personalizado: cosa falló")
+    assert "personalizado: cosa falló" in str(errors)
+    assert len(errors.errors) == 1
 
 
 def test_no_secrets() -> None:

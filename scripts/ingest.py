@@ -352,6 +352,7 @@ def _run_locked(
                     chunks=0,
                     summary=summary.summary,
                     duration_ms=int((time.monotonic() - started) * 1000),
+                    failed_pages=list(extracted.pages_failed),
                 )
             )
             continue
@@ -378,6 +379,7 @@ def _run_locked(
                     chunks=0,
                     summary=summary.summary,
                     duration_ms=int((time.monotonic() - started) * 1000),
+                    failed_pages=list(extracted.pages_failed),
                     error=str(exc),
                 )
             )
@@ -407,6 +409,7 @@ def _run_locked(
                     chunks=len(chunks),
                     summary=summary.summary,
                     duration_ms=duration_ms,
+                    failed_pages=list(extracted.pages_failed),
                 )
             )
             continue
@@ -424,6 +427,7 @@ def _run_locked(
                     chunks=n,
                     summary=summary.summary,
                     duration_ms=duration_ms,
+                    failed_pages=list(extracted.pages_failed),
                 )
             )
         else:
@@ -439,6 +443,7 @@ def _run_locked(
                     chunks=0,
                     summary=summary.summary,
                     duration_ms=duration_ms,
+                    failed_pages=list(extracted.pages_failed),
                     error="upsert fallido",
                 )
             )

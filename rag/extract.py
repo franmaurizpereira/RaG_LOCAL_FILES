@@ -260,12 +260,37 @@ def _extract_image(path: Path, cfg, source: str, ocr, lang_checker) -> object:
     _validate_lang(cfg, lang_checker)
 
     pages_map: dict[int, rag.PageText] = {}
+    pages_ocr: list[int] = []
+    pages_failed: list[int] = []
     for number, frame in enumerate(frames, start=1):
         buffer = io.BytesIO()
         frame.save(buffer, format="PNG")
-        recognized = _run_ocr(buffer.getvalue(), number, cfg, ocr, source)
+        try:
+            recognized = _run_ocr(buffer.getvalue(), number, cfg, ocr, source)
+        except ExtractError as exc:
+            if exc.cause != "pagina_ilegible":
+                raise
+            log_stage(
+                _LOGGER,
+                "extraccion",
+                source,
+                status="failed",
+                error="pagina_ilegible",
+                page=number,
+                method="ocr",
+            )
+            pages_failed.append(number)
+            continue
         pages_map[number] = rag.PageText(
             page=number, text=recognized.text, method="ocr"
+        )
+        pages_ocr.append(number)
+
+    if not pages_map:
+        raise ExtractError(
+            "pagina_ilegible",
+            f"{source}: todas las páginas ilegibles "
+            f"(páginas {', '.join(str(p) for p in pages_failed)})",
         )
 
     return rag.ExtractResult(
@@ -273,9 +298,10 @@ def _extract_image(path: Path, cfg, source: str, ocr, lang_checker) -> object:
         method="ocr",
         pages=len(frames),
         pages_text=[],
-        pages_ocr=list(range(1, len(frames) + 1)),
+        pages_ocr=pages_ocr,
         text=_join_pages(pages_map),
         pages_map=pages_map,
+        pages_failed=pages_failed,
     )
 
 
@@ -393,6 +419,7 @@ def _extract_pdf(path: Path, cfg, source: str, ocr, lang_checker) -> object:
         pages_map: dict[int, rag.PageText] = {}
         pages_text: list[int] = []
         pages_ocr: list[int] = []
+        pages_failed: list[int] = []
 
         for number in range(1, document.page_count + 1):
             page = document[number - 1]
@@ -418,11 +445,33 @@ def _extract_pdf(path: Path, cfg, source: str, ocr, lang_checker) -> object:
                     "corrupto",
                     f"{source}: no se pudo rasterizar la página {number} ({exc})",
                 ) from exc
-            recognized = _run_ocr(image, number, cfg, ocr, source)
+            try:
+                recognized = _run_ocr(image, number, cfg, ocr, source)
+            except ExtractError as exc:
+                if exc.cause != "pagina_ilegible":
+                    raise
+                log_stage(
+                    _LOGGER,
+                    "extraccion",
+                    source,
+                    status="failed",
+                    error="pagina_ilegible",
+                    page=number,
+                    method="ocr",
+                )
+                pages_failed.append(number)
+                continue
             pages_map[number] = rag.PageText(
                 page=number, text=recognized.text, method="ocr"
             )
             pages_ocr.append(number)
+
+        if not pages_map:
+            raise ExtractError(
+                "pagina_ilegible",
+                f"{source}: todas las páginas ilegibles "
+                f"(páginas {', '.join(str(p) for p in pages_failed)})",
+            )
 
         return rag.ExtractResult(
             source=source,
@@ -432,6 +481,7 @@ def _extract_pdf(path: Path, cfg, source: str, ocr, lang_checker) -> object:
             pages_ocr=pages_ocr,
             text=_join_pages(pages_map),
             pages_map=pages_map,
+            pages_failed=pages_failed,
         )
     finally:
         document.close()
